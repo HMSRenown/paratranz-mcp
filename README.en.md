@@ -4,6 +4,33 @@ English | [简体中文](./README.md)
 
 An MCP (Model Context Protocol) server for [ParaTranz](https://paratranz.cn). It runs over stdio and lets MCP-capable AI clients query and edit ParaTranz projects directly.
 
+## What this fork changes: string updates count as edits
+
+ParaTranz records translations written with an API token as imports without an editor, so they do not
+count towards your contributions ([paratranz/mcp#1](https://github.com/paratranz/mcp/issues/1)). In this
+fork, `update_string` and `batch_update_strings` exchange the same token for a website session at
+ParaTranz's `/oauth/token` and write with that session. The idea comes from
+[icey9527/ParaTranz-MCP](https://github.com/icey9527/ParaTranz-MCP); the code is a new implementation.
+
+- Only these two tools use the session, which is kept in memory only. Everything else uses the token.
+- If no session can be opened, the call fails. It never falls back to a token write.
+- Strings are written 100 at a time and read back. The result contains:
+  - `written`: number of strings written
+  - `recordedAsEditBy`: changed strings that have an editor, counted per user ID
+  - `notRecordedAsEdit`: IDs that have no editor after the write
+  - `translationUnchanged`: strings whose translation did not change, which creates no edit record
+  - `mismatched`: IDs whose content differs from what was submitted
+  - `unverified`: IDs that were written but could not be read back
+- `import_file_translation` is still recorded as an import.
+
+`/oauth/token` is not a documented, stable API and may stop working when the site changes.
+
+Install:
+
+```bash
+npx -y github:HMSRenown/paratranz-mcp#signed-edits
+```
+
 ## Requirements
 
 - Node.js >= 20
@@ -16,6 +43,7 @@ An MCP (Model Context Protocol) server for [ParaTranz](https://paratranz.cn). It
 | `PARATRANZ_TOKEN` | Yes | - | ParaTranz API token |
 | `PARATRANZ_API_BASE` | No | `https://paratranz.cn/api` | API base URL (`http://localhost:3002/api` for local development) |
 | `PARATRANZ_TIMEOUT_MS` | No | `60000` | Request timeout in milliseconds |
+| `PARATRANZ_SIGNED_EDITS` | No | on | Set to `0` to restore upstream behaviour for string writes (token, recorded as imports) |
 
 ## Client configuration
 

@@ -4,6 +4,32 @@
 
 ParaTranz 的 MCP（Model Context Protocol）服务器，通过 stdio 运行，让支持 MCP 的 AI 客户端直接查询和编辑 ParaTranz 项目。
 
+## 本 fork 的改动：词条修改记为编辑
+
+用 API Token 直接写入的译文，ParaTranz 会记为“导入”，没有编辑者，也不计入个人贡献
+（[paratranz/mcp#1](https://github.com/paratranz/mcp/issues/1)）。本 fork 让 `update_string` 和
+`batch_update_strings` 先用同一个 Token 向 ParaTranz 的 `/oauth/token` 换取网站会话，再以该会话写入。
+这个思路来自 [icey9527/ParaTranz-MCP](https://github.com/icey9527/ParaTranz-MCP)，代码为重新实现。
+
+- 只有这两个工具使用会话，其他工具仍用 Token；会话只留在内存里。
+- 换取会话失败时直接报错，不会退回 Token 写入。
+- 每 100 条一批，写完后回读，返回：
+  - `written`：已写入的条数
+  - `recordedAsEditBy`：译文有变化且有编辑者的条数，按用户 ID 统计
+  - `notRecordedAsEdit`：写入后没有编辑者的词条 ID
+  - `translationUnchanged`：译文没有变化的条数，这类写入不产生编辑记录
+  - `mismatched`：回读结果与提交内容不一致的词条 ID
+  - `unverified`：已写入、但回读失败的词条 ID
+- `import_file_translation` 仍记为导入。
+
+`/oauth/token` 不是 ParaTranz 公开承诺的接口，站点改版后可能失效。
+
+安装：
+
+```bash
+npx -y github:HMSRenown/paratranz-mcp#signed-edits
+```
+
 ## 环境要求
 
 - Node.js >= 20
@@ -16,6 +42,7 @@ ParaTranz 的 MCP（Model Context Protocol）服务器，通过 stdio 运行，�
 | `PARATRANZ_TOKEN` | 是 | - | ParaTranz API Token |
 | `PARATRANZ_API_BASE` | 否 | `https://paratranz.cn/api` | API 地址（本地开发可指向 `http://localhost:3002/api`） |
 | `PARATRANZ_TIMEOUT_MS` | 否 | `60000` | 单次请求超时（毫秒） |
+| `PARATRANZ_SIGNED_EDITS` | 否 | 开 | 设为 `0` 则词条写入改回上游行为（用 Token，记为导入） |
 
 ## 客户端配置示例
 

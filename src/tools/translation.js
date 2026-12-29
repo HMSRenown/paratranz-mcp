@@ -10,6 +10,8 @@ export function registerTranslationTools(server, client) {
       'Provide items (JSON mode) or filePath (multipart). Strings are matched by key and new ' +
       'strings are not created. Without force, empty translations, translations equal to the ' +
       'original, unchanged translations and manually translated strings are skipped. ' +
+      'Recorded as an import and clears the last editor of overwritten strings; use ' +
+      'batch_update_strings when the change should count as an edit by the user. ' +
       'Content hash is not checked server-side; pass hash to record it in the new revision ' +
       '(returned as lastImportHash). Returns the new revision or a status such as unchanged/empty.',
     inputSchema: {

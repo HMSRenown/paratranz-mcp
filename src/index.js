@@ -5,7 +5,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {ParatranzClient} from './client.js'
 import {registerTools} from './tools/index.js'
 
-const VERSION = '0.3.0'
+const VERSION = '0.3.0-signed.1'
 const DEFAULT_BASE_URL = 'https://paratranz.cn/api'
 
 const token = process.env.PARATRANZ_TOKEN
@@ -17,7 +17,8 @@ if (!token) {
 const client = new ParatranzClient({
   baseUrl: process.env.PARATRANZ_API_BASE || DEFAULT_BASE_URL,
   token,
-  timeoutMs: Number(process.env.PARATRANZ_TIMEOUT_MS) || 60000
+  timeoutMs: Number(process.env.PARATRANZ_TIMEOUT_MS) || 60000,
+  signedEdits: !['0', 'false'].includes(process.env.PARATRANZ_SIGNED_EDITS?.toLowerCase())
 })
 
 const server = new McpServer({
